@@ -49,3 +49,7 @@ python -m unittest discover -s tests -v
 6. Self-attention
 7. Transformer block
 8. Entraînement complet sur GPU AMD
+
+## Licence
+
+[MIT](LICENSE) — BlackRiver AI
