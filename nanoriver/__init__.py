@@ -9,6 +9,7 @@ from .optimizers import sgd_step
 from .tensor import Tensor, unbroadcast
 from .tokenizer import NanoTokenizer, get_stats, merge
 from .trainable_mlp import TrainableMLP
+from .functional import cross_entropy, log_softmax, softmax
 
 __all__ = [
     "Embedding",
@@ -17,8 +18,10 @@ __all__ = [
     "NanoTokenizer",
     "Tensor",
     "TrainableMLP",
+    "cross_entropy",
     "get_stats",
     "linear_backward",
+    "log_softmax",
     "matmul_manual",
     "merge",
     "mse",
@@ -26,5 +29,6 @@ __all__ = [
     "relu",
     "relu_backward",
     "sgd_step",
+    "softmax",
     "unbroadcast",
 ]

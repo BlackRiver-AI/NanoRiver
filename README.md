@@ -11,7 +11,7 @@ Python pur + NumPy, sans PyTorch, pour comprendre chaque brique avant de l'autom
 4. Neurone et fonction de perte — ✅
 5. Backpropagation from scratch — ✅
 6. Moteur d'autograd (`Tensor`) — ✅
-7. Softmax, cross-entropy et premier entraînement linguistique — à venir
+7. Softmax, cross-entropy et premier entraînement linguistique — ✅
 8. Self-attention — à venir
 9. Transformer block — à venir
 10. Premier entraînement GPU — à venir
@@ -32,7 +32,8 @@ NanoRiver/
 │   ├── backprop.py        # linear_backward (leçon 05)
 │   ├── optimizers.py      # sgd_step (leçon 05)
 │   ├── trainable_mlp.py   # TrainableMLP avec cache forward/backward (leçon 05)
-│   └── tensor.py          # Tensor autograd : +, *, **, @, mean, relu, backward (leçon 06)
+│   ├── tensor.py          # Tensor autograd : +, *, **, @, mean, relu, backward (leçon 06)
+│   └── functional.py      # softmax, log_softmax, cross_entropy (leçon 07)
 ├── tests/
 │   ├── test_tokenizer.py
 │   ├── test_embedding.py
@@ -42,7 +43,8 @@ NanoRiver/
 │   ├── test_mlp.py
 │   ├── test_losses.py
 │   ├── test_backprop.py
-│   └── test_tensor.py
+│   ├── test_tensor.py
+│   └── test_cross_entropy.py
 ├── train.py               # entraînement du tokenizer
 ├── experiments.py         # leçon 01 : les trois expériences
 ├── embedding_demo.py      # leçon 02 : tokenizer -> embeddings
@@ -59,6 +61,8 @@ NanoRiver/
 ├── autograd_demo.py       # leçon 06 : y = x² puis y = x² + 3x + 2
 ├── train_autograd.py      # leçon 06 : y = 2x + 3 avec autograd
 ├── autograd_experiments.py# leçon 06 : les quatre expériences
+├── train_bigram.py        # leçon 07 : matrice de transition + génération
+├── bigram_experiments.py  # leçon 07 : les cinq expériences
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── data/
@@ -89,6 +93,8 @@ python backprop_experiments.py    # leçon 05 : learning rates, généralisation
 python autograd_demo.py           # leçon 06 : backward automatique
 python train_autograd.py          # leçon 06 : y = 2x + 3 avec autograd
 python autograd_experiments.py    # leçon 06 : les quatre expériences
+python train_bigram.py            # leçon 07 : prédiction du prochain token
+python bigram_experiments.py      # leçon 07 : les cinq expériences
 python -m pytest -v               # toute la suite de tests
 ```
 
@@ -177,6 +183,31 @@ python -m pytest -v               # toute la suite de tests
   prédictions `[5.000001, 7.0000005, 9.0, 10.999999, 13.0]`,
   test `[14.999999, 16.999998, 18.999998, 23.0]`.
 - **68 tests** passent (`python -m pytest -v`).
+
+## Résultats — leçon 07
+
+- **Softmax** : `[1000, 1002, 999]` → `[0.1141952, 0.84379473, 0.04201007]`
+  (stable malgré les grands logits) ; ajouter une constante ne change pas la
+  distribution.
+- **Log-Softmax** : `[1000, 1002, 999]` → `[-2.169846, -0.169846, -3.169846]` ;
+  `exp(log_softmax)` = `softmax`, sans jamais calculer `log(0)`.
+- **Cross-entropy** : `P = [0.05, 0.10, 0.80, 0.05]`, cible `2` → `0.223144` ;
+  batch `[[.05,.10,.80,.05], [.10,.70,.10,.10]]`, cibles `[2, 1]` → `0.289909` ;
+  distribution uniforme sur 4 tokens → `log(4) = 1.386294`.
+- **`train_bigram.py`** (matrice `4×4`, one-hot, `lr=0.5`, 2 000 epochs) :
+  loss `1.386294` (epoch 0) → `0.033395` (epoch 200) → `0.003051` (epoch 2000) ;
+  prédictions `[1, 2, 3, 0]` ; probabilité du bon successeur `0.99695`.
+- **Génération autorégressive** (20 tokens après le token initial `0`) :
+  `[0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0]`.
+- **Gradient checking cross-entropy** (float32, epsilon `2e-3`) :
+  1 exemple / 3 logits → 3/3 validés, écart abs max `1.621e-05`, rel max `4.802e-05` ;
+  batch `2×4` → 8/8 validés, écart abs max `2.410e-05`, rel max `2.191e-04`.
+- **Transitions ambiguës** (`1 → 2` ou `1 → 3`, dataset de 11 transitions) :
+  loss `1.386294` → `0.258795` (epoch 1000) → `0.253366` (epoch 5000) →
+  `0.252707` (epoch 10000), proche de l'optimum théorique
+  `(4/11)·log(2) = 0.252054` ; après le token `1`, le modèle apprend
+  `P(2) = 0.49972`, `P(3) = 0.49972`, `P(0) = P(1) = 0.00028`.
+- **86 tests** passent (`python -m pytest -v`).
 
 ## Licence
 
