@@ -9,3 +9,4 @@ checkpoints/*
 !checkpoints/.gitkeep
 data/*
 !data/.gitkeep
+!data/corpus_fr.txt

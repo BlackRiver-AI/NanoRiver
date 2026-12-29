@@ -12,9 +12,10 @@ Python pur + NumPy, sans PyTorch, pour comprendre chaque brique avant de l'autom
 5. Backpropagation from scratch — ✅
 6. Moteur d'autograd (`Tensor`) — ✅
 7. Softmax, cross-entropy et premier entraînement linguistique — ✅
-8. Self-attention — à venir
-9. Transformer block — à venir
-10. Premier entraînement GPU — à venir
+8. Embeddings entraînables et premier réseau neuronal de langage — ✅
+9. Self-attention — à venir
+10. Transformer block — à venir
+11. Premier entraînement GPU — à venir
 
 ## Structure
 
@@ -23,7 +24,7 @@ NanoRiver/
 ├── nanoriver/
 │   ├── __init__.py
 │   ├── tokenizer.py       # BPE byte-level (leçon 01)
-│   ├── embedding.py       # table d'embeddings entraînable (leçon 02)
+│   ├── embedding.py       # embeddings entraînables + lookup autograd (leçons 02, 08)
 │   ├── matrix.py          # matmul_manual (leçon 03)
 │   ├── linear.py          # couche Linear Y = XW + b (leçon 03)
 │   ├── activations.py     # ReLU + relu_backward (leçons 04-05)
@@ -32,8 +33,9 @@ NanoRiver/
 │   ├── backprop.py        # linear_backward (leçon 05)
 │   ├── optimizers.py      # sgd_step (leçon 05)
 │   ├── trainable_mlp.py   # TrainableMLP avec cache forward/backward (leçon 05)
-│   ├── tensor.py          # Tensor autograd : +, *, **, @, mean, relu, backward (leçon 06)
-│   └── functional.py      # softmax, log_softmax, cross_entropy (leçon 07)
+│   ├── tensor.py          # Tensor autograd : +, *, **, @, mean, sum, relu, backward (leçons 06, 08)
+│   ├── functional.py      # softmax, log_softmax, cross_entropy (leçon 07)
+│   └── language_model.py  # NanoRiverLM : Embedding -> Linear -> ReLU -> Linear (leçon 08)
 ├── tests/
 │   ├── test_tokenizer.py
 │   ├── test_embedding.py
@@ -63,9 +65,13 @@ NanoRiver/
 ├── autograd_experiments.py# leçon 06 : les quatre expériences
 ├── train_bigram.py        # leçon 07 : matrice de transition + génération
 ├── bigram_experiments.py  # leçon 07 : les cinq expériences
+├── train_neural_lm.py     # leçon 08 : NanoRiverLM sur le cycle 0→1→2→3
+├── lm_experiments.py      # leçon 08 : expériences A à D + distances des embeddings
+├── bpe_lm_pipeline.py     # leçon 08 : tokenizer BPE -> NanoRiverLM -> cross-entropy
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── data/
+│   └── corpus_fr.txt      # corpus français varié (leçon 08)
 ├── checkpoints/
 └── LICENSE
 ```
@@ -95,6 +101,9 @@ python train_autograd.py          # leçon 06 : y = 2x + 3 avec autograd
 python autograd_experiments.py    # leçon 06 : les quatre expériences
 python train_bigram.py            # leçon 07 : prédiction du prochain token
 python bigram_experiments.py      # leçon 07 : les cinq expériences
+python train_neural_lm.py         # leçon 08 : NanoRiverLM sur le cycle 0→1→2→3
+python lm_experiments.py          # leçon 08 : expériences A à D
+python bpe_lm_pipeline.py         # leçon 08 : tokenizer BPE + NanoRiverLM
 python -m pytest -v               # toute la suite de tests
 ```
 
@@ -208,6 +217,41 @@ python -m pytest -v               # toute la suite de tests
   `(4/11)·log(2) = 0.252054` ; après le token `1`, le modèle apprend
   `P(2) = 0.49972`, `P(3) = 0.49972`, `P(0) = P(1) = 0.00028`.
 - **86 tests** passent (`python -m pytest -v`).
+
+## Résultats — leçon 08
+
+- **Gradient d'embedding** (`Embedding(6, 3)`, indices `[2, 5, 2]`, loss = somme) :
+  ligne 2 → `[2, 2, 2]`, ligne 5 → `[1, 1, 1]`, autres lignes → `[0, 0, 0]`
+  grâce à `np.add.at` ; gradient checking (ε = 1e-3) : écart absolu max
+  `7.08e-08`.
+- **NanoRiverLM v0.1** : paramètres = `V·D + D·H + H + H·V + V` ; pour
+  `V=4, D=8, H=32` → **452** paramètres (contre 16 pour le bigramme).
+- **`train_neural_lm.py`** (cycle `0→1→2→3→0`, 399 exemples, `lr=0.5`) :
+  loss `1.386301` (epoch 0, aléatoire) → `0.011649` (200) → `0.000375` (1000)
+  → **0.000144** (2000) ; prédictions `[1, 2, 3, 0]` ; génération
+  `[0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3, 0, 1, 2, 3]` ;
+  `Embedding change = 3.857918`.
+- **Expériences A à D** (même cycle, 2 000 epochs) :
+
+  | Exp | D | H | Params | Loss init | Loss finale | Prédictions | Δ embeddings |
+  |---|---|---|---|---|---|---|---|
+  | A | 2 | 8 | 68 | 1.386283 | 0.000235 | `[1, 2, 3, 0]` | 4.323410 |
+  | B | 8 | 32 | 452 | 1.386301 | 0.000144 | `[1, 2, 3, 0]` | 3.857918 |
+  | C | 16 | 64 | 1 412 | 1.386232 | 0.000082 | `[1, 2, 3, 0]` | 3.788066 |
+  | D | 32 | 128 | 4 868 | 1.386355 | 0.000077 | `[1, 2, 3, 0]` | 3.596516 |
+
+  Toutes les configurations apprennent le cycle ; les embeddings sont
+  réellement modifiés et les distances entre les 4 tokens appris sont toutes
+  non nulles (config B : 2.08 à 4.14).
+- **Pipeline BPE → NanoRiverLM** :
+  - corpus répétitif de la leçon 01 : vocabulaire demandé 512 mais **362**
+    effectif (saturation des fusions), 21 tokens, logits `(21, 362)`,
+    loss `5.891561`, 62 506 paramètres ;
+  - corpus varié `data/corpus_fr.txt` : **512** tokens effectifs, phrase
+    `le chat mange du poisson` → 9 tokens
+    `[274, 272, 343, 345, 117, 313, 346, 115, 265]`, logits `(8, 512)`,
+    loss `6.238276 ≈ log(512) = 6.238325`, 86 656 paramètres, décodage exact.
+- **97 tests** passent (`python -m pytest -v`).
 
 ## Licence
 

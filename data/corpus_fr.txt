@@ -1,0 +1,33 @@
+Le chat mange du poisson.
+Le chien mange de la viande.
+Le chat dort sur le canapé.
+Le chien joue dans le jardin.
+Le chat observe les oiseaux.
+Le chien court après le ballon.
+NanoRiver apprend le langage.
+NanoRiver construit des modèles.
+NanoRiver analyse les textes.
+NanoRiver entraîne un réseau.
+BlackRiver développe l'intelligence artificielle.
+BlackRiver explore les données.
+BlackRiver écrit des algorithmes.
+L'intelligence artificielle transforme le monde.
+Le langage est un outil puissant.
+Les modèles apprennent à prédire.
+Les données contiennent des régularités.
+Les neurones calculent des gradients.
+La rivière noire coule lentement.
+La rivière traverse la vallée.
+Le soleil brille sur la montagne.
+La pluie tombe sur les feuilles.
+Le vent souffle dans les arbres.
+Les enfants lisent des histoires.
+Les étudiants écrivent des programmes.
+Les chercheurs testent des hypothèses.
+Un ordinateur exécute des instructions.
+Un réseau neuronal apprend par essais.
+Le modèle prédit le token suivant.
+Le contexte aide à comprendre la phrase.
+La mémoire permet de se souvenir.
+L'attention relie les mots importants.
+Le transformeur combine les représentations.

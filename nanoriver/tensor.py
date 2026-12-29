@@ -194,6 +194,25 @@ class Tensor:
 
         return out
 
+    def sum(self):
+
+        out = Tensor(
+            self.data.sum(),
+            parents=(self,),
+            op="sum"
+        )
+
+        def _backward():
+
+            self.grad += (
+                np.ones_like(self.data)
+                * out.grad
+            )
+
+        out._backward = _backward
+
+        return out
+
     def relu(self):
 
         out = Tensor(

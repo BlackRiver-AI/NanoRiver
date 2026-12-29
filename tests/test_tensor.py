@@ -83,6 +83,17 @@ class TestTensor(unittest.TestCase):
         y.backward()
         np.testing.assert_allclose(x.grad, [0.25, 0.25, 0.25, 0.25])
 
+    def test_sum(self):
+        x = Tensor([1.0, 2.0, 3.0])
+        y = x.sum()
+        self.assertEqual(float(y.data), 6.0)
+        y.backward()
+        np.testing.assert_array_equal(x.grad, [1.0, 1.0, 1.0])
+
+        z = Tensor([[1.0, 2.0], [3.0, 4.0]])
+        z.sum().backward()
+        np.testing.assert_array_equal(z.grad, np.ones((2, 2)))
+
     def test_broadcast_add_sums_bias_gradient(self):
         x = Tensor(np.ones((5, 8), dtype=np.float32))
         b = Tensor(np.zeros(8, dtype=np.float32))
