@@ -10,9 +10,11 @@ Python pur + NumPy, sans PyTorch, pour comprendre chaque brique avant de l'autom
 3. Multiplications matricielles — ✅
 4. Neurone et fonction de perte — ✅
 5. Backpropagation from scratch — ✅
-6. Moteur d'autograd — à venir
-7. Self-attention — à venir
-8. Transformer block — à venir
+6. Moteur d'autograd (`Tensor`) — ✅
+7. Softmax, cross-entropy et premier entraînement linguistique — à venir
+8. Self-attention — à venir
+9. Transformer block — à venir
+10. Premier entraînement GPU — à venir
 
 ## Structure
 
@@ -29,7 +31,8 @@ NanoRiver/
 │   ├── losses.py          # MSE + mse_backward (leçons 04-05)
 │   ├── backprop.py        # linear_backward (leçon 05)
 │   ├── optimizers.py      # sgd_step (leçon 05)
-│   └── trainable_mlp.py   # TrainableMLP avec cache forward/backward (leçon 05)
+│   ├── trainable_mlp.py   # TrainableMLP avec cache forward/backward (leçon 05)
+│   └── tensor.py          # Tensor autograd : +, *, **, @, mean, relu, backward (leçon 06)
 ├── tests/
 │   ├── test_tokenizer.py
 │   ├── test_embedding.py
@@ -38,7 +41,8 @@ NanoRiver/
 │   ├── test_activations.py
 │   ├── test_mlp.py
 │   ├── test_losses.py
-│   └── test_backprop.py
+│   ├── test_backprop.py
+│   └── test_tensor.py
 ├── train.py               # entraînement du tokenizer
 ├── experiments.py         # leçon 01 : les trois expériences
 ├── embedding_demo.py      # leçon 02 : tokenizer -> embeddings
@@ -52,6 +56,9 @@ NanoRiver/
 ├── neuron_exercises.py    # leçon 04 : les cinq exercices
 ├── train_first_network.py # leçon 05 : premier entraînement complet
 ├── backprop_experiments.py# leçon 05 : learning rates, généralisation, gradient check
+├── autograd_demo.py       # leçon 06 : y = x² puis y = x² + 3x + 2
+├── train_autograd.py      # leçon 06 : y = 2x + 3 avec autograd
+├── autograd_experiments.py# leçon 06 : les quatre expériences
 ├── requirements.txt
 ├── requirements-dev.txt
 ├── data/
@@ -79,6 +86,9 @@ python first_network.py           # leçon 04 : loss initiale avant backprop
 python neuron_exercises.py        # leçon 04 : les cinq exercices
 python train_first_network.py     # leçon 05 : y = 2x + 3 appris par SGD
 python backprop_experiments.py    # leçon 05 : learning rates, généralisation, gradient check
+python autograd_demo.py           # leçon 06 : backward automatique
+python train_autograd.py          # leçon 06 : y = 2x + 3 avec autograd
+python autograd_experiments.py    # leçon 06 : les quatre expériences
 python -m pytest -v               # toute la suite de tests
 ```
 
@@ -143,11 +153,30 @@ python -m pytest -v               # toute la suite de tests
   | 0.001 | 0.276863 | 0.030781 | 0.000000 | convergence progressive |
   | 0.01 | 0.020986 | 0.000000 | 0.000000 | bon point de départ |
   | 0.1 | 8.0 | 8.0 | 8.0 | ReLU mortes : prédit le constant 9 |
-  | 1.0 | 591.559 | 591.559 | 591.559 | ReLU mortes, b2 oscille −15.16 ↔ 33.16 |
+  | 1.0 | 591.559 | 5591.559 | 591.559 | ReLU mortes, b2 oscille −15.16 ↔ 33.16 |
 
 - **Gradient checking** : 25 paramètres vérifiés, écart absolu max `1.057e-06`,
   écart relatif max `2.958e-06` → OK.
 - **48 tests** passent (`python -m pytest -v`).
+
+## Résultats — leçon 06
+
+- `autograd_demo.py` : `y = x**2` → `y = 9.0`, `dy/dx = 6.0` ;
+  `y = x**2 + 3x + 2` → `y = 20.0`, `dy/dx = 9.0`.
+- `train_autograd.py` (aucune formule de gradient écrite à la main) :
+  loss initiale `88.9641342163`, epoch 100 → `0.0209861510`, epoch 1000 → `0`.
+  Prédictions : `[4.999995, 6.999997, 8.999999, 11.000001, 13.000003]` ;
+  généralisation : `[15.000006, 17.000008, 19.00001, 23.000013]`.
+- **Comparaison backprop manuelle ↔ autograd** : loss initiale identique
+  `88.9641342163086`, écart max `9.537e-07` (entraînement) et `3.815e-06` (test).
+- **Gradient checking autograd** (float32, epsilon 2e-3) : 25/25 gradients validés,
+  écart absolu max `2.332e-03` (limite de précision float32 des différences finies),
+  tous dans `atol=5e-3, rtol=1e-2`.
+- **Deuxième couche cachée** `1 → 8 → 8 → 1` (97 paramètres), aucun nouveau backward :
+  loss `88.9990539551` → `0.2500788271` (epoch 100) → `0.0000000000` (epoch 1000) ;
+  prédictions `[5.000001, 7.0000005, 9.0, 10.999999, 13.0]`,
+  test `[14.999999, 16.999998, 18.999998, 23.0]`.
+- **68 tests** passent (`python -m pytest -v`).
 
 ## Licence
 
