@@ -153,7 +153,7 @@ python -m pytest -v               # toute la suite de tests
   | 0.001 | 0.276863 | 0.030781 | 0.000000 | convergence progressive |
   | 0.01 | 0.020986 | 0.000000 | 0.000000 | bon point de départ |
   | 0.1 | 8.0 | 8.0 | 8.0 | ReLU mortes : prédit le constant 9 |
-  | 1.0 | 591.559 | 5591.559 | 591.559 | ReLU mortes, b2 oscille −15.16 ↔ 33.16 |
+  | 1.0 | 591.559 | 591.559 | 591.559 | ReLU mortes, b2 oscille −15.16 ↔ 33.16 |
 
 - **Gradient checking** : 25 paramètres vérifiés, écart absolu max `1.057e-06`,
   écart relatif max `2.958e-06` → OK.
