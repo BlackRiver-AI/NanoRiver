@@ -9,10 +9,10 @@ Python pur + NumPy, sans PyTorch, pour comprendre chaque brique avant de l'autom
 2. Tenseurs et embeddings — ✅
 3. Multiplications matricielles — ✅
 4. Neurone et fonction de perte — ✅
-5. Backpropagation — à venir
-6. Self-attention — à venir
-7. Transformer block — à venir
-8. Premier entraînement GPU — à venir
+5. Backpropagation from scratch — ✅
+6. Moteur d'autograd — à venir
+7. Self-attention — à venir
+8. Transformer block — à venir
 
 ## Structure
 
@@ -24,9 +24,12 @@ NanoRiver/
 │   ├── embedding.py       # table d'embeddings entraînable (leçon 02)
 │   ├── matrix.py          # matmul_manual (leçon 03)
 │   ├── linear.py          # couche Linear Y = XW + b (leçon 03)
-│   ├── activations.py     # ReLU (leçon 04)
-│   ├── mlp.py             # MLP Linear -> ReLU -> Linear (leçon 04)
-│   └── losses.py          # MSE (leçon 04)
+│   ├── activations.py     # ReLU + relu_backward (leçons 04-05)
+│   ├── mlp.py             # MLP d'inférence (leçon 04)
+│   ├── losses.py          # MSE + mse_backward (leçons 04-05)
+│   ├── backprop.py        # linear_backward (leçon 05)
+│   ├── optimizers.py      # sgd_step (leçon 05)
+│   └── trainable_mlp.py   # TrainableMLP avec cache forward/backward (leçon 05)
 ├── tests/
 │   ├── test_tokenizer.py
 │   ├── test_embedding.py
@@ -34,7 +37,8 @@ NanoRiver/
 │   ├── test_linear.py
 │   ├── test_activations.py
 │   ├── test_mlp.py
-│   └── test_losses.py
+│   ├── test_losses.py
+│   └── test_backprop.py
 ├── train.py               # entraînement du tokenizer
 ├── experiments.py         # leçon 01 : les trois expériences
 ├── embedding_demo.py      # leçon 02 : tokenizer -> embeddings
@@ -44,9 +48,12 @@ NanoRiver/
 ├── matrix_exercises.py    # leçon 03 : les cinq exercices
 ├── mlp_demo.py            # leçon 04 : embeddings -> MLP
 ├── loss_demo.py           # leçon 04 : MSE sur 3 valeurs
-├── first_network.py       # leçon 04 : MLP(1, 8, 1) sur y = 2x + 3
+├── first_network.py       # leçon 04 : MLP(1, 8, 1), loss initiale 89.0302
 ├── neuron_exercises.py    # leçon 04 : les cinq exercices
+├── train_first_network.py # leçon 05 : premier entraînement complet
+├── backprop_experiments.py# leçon 05 : learning rates, généralisation, gradient check
 ├── requirements.txt
+├── requirements-dev.txt
 ├── data/
 ├── checkpoints/
 └── LICENSE
@@ -57,7 +64,7 @@ NanoRiver/
 ```bash
 python3 -m venv .venv
 source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # numpy + pytest
 
 python train.py                   # tokenizer, vocab_size=320
 python experiments.py             # leçon 01 : vocabulaire, compression, généralisation
@@ -70,7 +77,9 @@ python mlp_demo.py                # leçon 04 : (4, 128) -> MLP -> (4, 128)
 python loss_demo.py               # leçon 04 : MSE = 11/3
 python first_network.py           # leçon 04 : loss initiale avant backprop
 python neuron_exercises.py        # leçon 04 : les cinq exercices
-python -m unittest discover -s tests -v
+python train_first_network.py     # leçon 05 : y = 2x + 3 appris par SGD
+python backprop_experiments.py    # leçon 05 : learning rates, généralisation, gradient check
+python -m pytest -v               # toute la suite de tests
 ```
 
 ## Résultats — leçon 01
@@ -114,7 +123,31 @@ python -m unittest discover -s tests -v
 - **MSE** : `mse([7,4,9], [10,5,8]) = 11/3 = 3.6666667` ; prédiction parfaite → 0 ;
   erreur doublée → loss ×4 (`14.666667`) ; formes incompatibles → `AssertionError`.
 - **Premier réseau** `MLP(1, 8, 1)` (25 paramètres) sur `y = 2x + 3` :
-  loss initiale = **89.0302** (baseline à battre par la backpropagation).
+  loss initiale = **89.0302** (baseline avant backpropagation).
+
+## Résultats — leçon 05
+
+- `mse_backward([7,4,9], [10,5,8])` → `[-2, -0.66666667, 0.66666667]` ;
+  `relu_backward([-3,-1,0,2,5], ones)` → `[0, 0, 0, 1, 1]`.
+- `TrainableMLP(1, 8, 1)` (25 paramètres), loss initiale **88.96413422**.
+- **Entraînement** (`lr=0.01`, 10 000 epochs) :
+  epoch 100 → `0.02098616`, epoch 1000 → `0.00000000`, epoch 10000 → `0.00000000`.
+  Prédictions finales : `4.9999943 · 6.999997 · 9.0 · 11.000001 · 13.000003`.
+- **Généralisation** (jamais vues) : `x=6 → 15.000006`, `7 → 17.00001`,
+  `8 → 19.000013`, `10 → 23.000017` (erreur max ≈ 1.7e-5).
+- **Learning rates** (10 000 epochs) :
+
+  | lr | loss@100 | loss@1000 | loss@10000 | comportement |
+  |---|---|---|---|---|
+  | 0.0001 | 85.693413 | 0.283190 | 0.031863 | lent mais progresse |
+  | 0.001 | 0.276863 | 0.030781 | 0.000000 | convergence progressive |
+  | 0.01 | 0.020986 | 0.000000 | 0.000000 | bon point de départ |
+  | 0.1 | 8.0 | 8.0 | 8.0 | ReLU mortes : prédit le constant 9 |
+  | 1.0 | 591.559 | 591.559 | 591.559 | ReLU mortes, b2 oscille −15.16 ↔ 33.16 |
+
+- **Gradient checking** : 25 paramètres vérifiés, écart absolu max `1.057e-06`,
+  écart relatif max `2.958e-06` → OK.
+- **48 tests** passent (`python -m pytest -v`).
 
 ## Licence
 

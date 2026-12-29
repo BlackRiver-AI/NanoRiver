@@ -2,14 +2,14 @@ import numpy as np
 
 
 def mse(predictions, targets):
+    assert predictions.shape == targets.shape
 
-    assert predictions.shape == targets.shape, (
-        f"Formes incompatibles : "
-        f"{predictions.shape} et {targets.shape}"
-    )
+    return np.mean((predictions - targets) ** 2)
 
-    errors = predictions - targets
 
-    squared_errors = errors ** 2
+def mse_backward(predictions, targets):
+    assert predictions.shape == targets.shape
 
-    return np.mean(squared_errors)
+    n = predictions.size
+
+    return 2.0 * (predictions - targets) / n
